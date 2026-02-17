@@ -1,0 +1,1126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thermoplastic Bonding Helper (Browser)</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background:#0b0e14; color:#e6e8ee; }
+    header { padding: 18px 22px; border-bottom: 1px solid #1f2430; background:#0f1420; position: sticky; top:0; z-index: 5; }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: .2px; }
+    header .sub { margin-top: 6px; color:#a9b0c3; font-size: 13px; }
+    main { padding: 18px 22px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+
+    .card { background:#0f1420; border:1px solid #1f2430; border-radius: 14px; padding: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.20); }
+    .card h2 { margin: 0 0 10px 0; font-size: 15px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    label { display:block; font-size: 12px; color:#a9b0c3; margin: 8px 0 6px; }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid #2a3242;
+      background: #0b0e14;
+      color: #e6e8ee;
+      outline: none;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color:#5c6fff; box-shadow: 0 0 0 3px rgba(92,111,255,.18); }
+    .btnbar { display:flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      border:1px solid #2a3242;
+      background:#121a2c;
+      color:#e6e8ee;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button:hover { border-color:#44506a; }
+    button.primary { background:#2a3cff; border-color:#2a3cff; }
+    button.primary:hover { filter: brightness(1.07); }
+    button.danger { background:#2b1418; border-color:#5a242f; }
+    button.danger:hover { border-color:#7a2f3c; }
+    .muted { color:#a9b0c3; font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .pill { display:inline-block; padding: 2px 8px; border:1px solid #2a3242; border-radius: 999px; font-size: 12px; color:#a9b0c3; }
+    .out { white-space: pre-wrap; background:#0b0e14; border:1px solid #2a3242; border-radius: 12px; padding: 10px; }
+    .split { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hr { height:1px; background:#1f2430; margin: 12px 0; }
+
+    dialog {
+      border: 1px solid #2a3242;
+      border-radius: 14px;
+      background: #0f1420;
+      color: #e6e8ee;
+      width: min(860px, 95vw);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.55); }
+    dialog h3 { margin: 0 0 10px 0; }
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid #1f2430;
+    }
+    .table th, .table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1f2430;
+      vertical-align: top;
+    }
+    .table th { text-align:left; color:#a9b0c3; background:#0b0e14; }
+    .right { text-align:right; }
+    .warn { color:#ffd37a; }
+  </style>
+</head>
+
+<body>
+<header>
+  <h1>Thermoplastic Bonding Helper <span class="pill">browser-only</span></h1>
+  <div class="sub">Runs locally in your browser. Data persists in <span class="mono">localStorage</span>. Export JSON to back up or move to another PC.</div>
+</header>
+
+<main>
+  <!-- LEFT -->
+  <section class="card">
+    <h2>Inputs</h2>
+
+    <div class="row">
+      <div>
+        <label>Calibration profile</label>
+        <select id="profileSelect"></select>
+      </div>
+      <div class="btnbar" style="align-items:end">
+        <button id="manageProfilesBtn">Manage profiles</button>
+        <button id="manualBtn">User manual</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Material</label>
+        <select id="materialSelect"></select>
+      </div>
+      <div class="btnbar" style="align-items:end">
+        <button id="manageMaterialsBtn">Manage materials</button>
+        <button id="resetBiasBtn" class="danger">Reset learning (this profile+material)</button>
+      </div>
+    </div>
+
+    <div class="hr"></div>
+
+    <div class="row">
+      <div>
+        <label>Tg from material (°C)</label>
+        <input id="tgDisplay" type="text" readonly />
+      </div>
+      <div>
+        <label>
+          <input id="overrideTg" type="checkbox" />
+          Override Tg
+        </label>
+        <input id="customTg" type="number" step="0.1" placeholder="Custom Tg (°C)" disabled />
+      </div>
+    </div>
+
+    <div class="row3">
+      <div>
+        <label>Thickness 1 (mm)</label>
+        <input id="t1" type="number" step="0.01" value="1.0" />
+      </div>
+      <div>
+        <label>Thickness 2 (mm)</label>
+        <input id="t2" type="number" step="0.01" value="1.0" />
+      </div>
+      <div>
+        <label>Bond area (mm²)</label>
+        <input id="area" type="number" step="1" value="1875" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Surface treatment</label>
+        <select id="treatment">
+          <option>None</option>
+          <option selected>Plasma</option>
+          <option>UV-Ozone</option>
+          <option>Grafting</option>
+        </select>
+      </div>
+      <div>
+        <label>Feature sensitivity</label>
+        <select id="sensitivity">
+          <option>Low</option>
+          <option selected>High</option>
+          <option>Medium</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btnbar">
+      <button id="calcBtn" class="primary">Calculate recommendation</button>
+      <button id="exportJsonBtn">Export all data (JSON)</button>
+      <button id="importJsonBtn">Import data (JSON)</button>
+      <input id="importFile" type="file" accept=".json" style="display:none" />
+      <button id="exportCsvBtn">Export experiments (CSV)</button>
+      <button id="factoryResetBtn" class="danger">Factory reset (wipe browser data)</button>
+    </div>
+
+    <div class="hr"></div>
+    <div class="muted">
+      <b>Where is data saved?</b><br>
+      In your browser’s localStorage (this device + this browser profile). Use <b>Export all data (JSON)</b> for backups or transferring to another PC.
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <section class="card">
+    <h2>Recommendation</h2>
+    <div id="biasLine" class="muted"></div>
+    <div class="out" id="recommendationOut">Press “Calculate recommendation”.</div>
+
+    <div class="hr"></div>
+
+    <h2>Log an experiment (so it learns)</h2>
+    <div class="row3">
+      <div>
+        <label>Temp used (°C)</label>
+        <input id="tempUsed" type="number" step="0.1" />
+      </div>
+      <div>
+        <label>Pressure used (MPa)</label>
+        <input id="pressUsed" type="number" step="0.01" />
+      </div>
+      <div>
+        <label>Time used (min)</label>
+        <input id="timeUsed" type="number" step="0.1" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Outcome</label>
+        <select id="outcome">
+          <option>PASS (no leak, no collapse)</option>
+          <option>LEAK / DELAMINATION</option>
+          <option>CHANNEL COLLAPSE</option>
+          <option>PARTIAL (minor leak or weak spots)</option>
+        </select>
+      </div>
+      <div>
+        <label>Notes</label>
+        <input id="notes" type="text" placeholder="Optional notes (corner leak, collapse near inlet, etc.)" />
+      </div>
+    </div>
+
+    <div class="btnbar">
+      <button id="logBtn" class="primary">Log + Learn</button>
+      <button id="viewLogsBtn">View experiments (this profile)</button>
+    </div>
+
+    <div class="muted" style="margin-top:8px;">
+      Tip: The app learns per <b>profile + material</b>. Make a new profile if you change fixture, surface prep, or workflow.
+    </div>
+  </section>
+</main>
+
+<!-- MANUAL DIALOG -->
+<dialog id="manualDialog">
+  <form method="dialog">
+    <h3>User manual</h3>
+    <div class="out" style="max-height: 60vh; overflow:auto;" id="manualText"></div>
+    <div class="btnbar" style="justify-content:flex-end; margin-top: 10px;">
+      <button value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MANAGE MATERIALS DIALOG -->
+<dialog id="materialsDialog">
+  <form method="dialog">
+    <h3>Manage materials</h3>
+    <div class="split">
+      <div>
+        <table class="table" id="materialsTable"></table>
+      </div>
+      <div>
+        <label>New / edit material name</label>
+        <input id="matName" type="text" placeholder="e.g. TOPAS 5013" />
+        <label>Tg (°C)</label>
+        <input id="matTg" type="number" step="0.1" placeholder="e.g. 130" />
+        <label>Notes</label>
+        <textarea id="matNotes" placeholder="Optional"></textarea>
+
+        <div class="btnbar">
+          <button type="button" id="matAddBtn" class="primary">Add / Update</button>
+          <button type="button" id="matRenameBtn">Rename selected</button>
+          <button type="button" id="matDeleteBtn" class="danger">Delete selected</button>
+        </div>
+
+        <div class="muted">Selecting a row loads it into the editor on the right.</div>
+      </div>
+    </div>
+    <div class="btnbar" style="justify-content:flex-end; margin-top: 10px;">
+      <button value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MANAGE PROFILES DIALOG -->
+<dialog id="profilesDialog">
+  <form method="dialog">
+    <h3>Manage profiles</h3>
+    <div class="split">
+      <div>
+        <table class="table" id="profilesTable"></table>
+      </div>
+      <div>
+        <label>New / edit profile name</label>
+        <input id="profName" type="text" placeholder="e.g. Fixture v2 + Plasma" />
+        <label>Notes</label>
+        <textarea id="profNotes" placeholder="Optional notes about fixture/workflow"></textarea>
+
+        <div class="btnbar">
+          <button type="button" id="profAddBtn" class="primary">Add / Update</button>
+          <button type="button" id="profRenameBtn">Rename selected</button>
+          <button type="button" id="profDeleteBtn" class="danger">Delete selected</button>
+        </div>
+
+        <div class="muted">Profiles separate learning and logs. Make a new profile for a new fixture/workflow.</div>
+      </div>
+    </div>
+    <div class="btnbar" style="justify-content:flex-end; margin-top: 10px;">
+      <button value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- LOG VIEW DIALOG -->
+<dialog id="logsDialog">
+  <form method="dialog">
+    <h3>Experiments (current profile)</h3>
+    <div class="muted" id="logsMeta"></div>
+    <div style="max-height: 60vh; overflow:auto; margin-top:8px;">
+      <table class="table" id="logsTable"></table>
+    </div>
+    <div class="btnbar" style="justify-content:flex-end; margin-top: 10px;">
+      <button value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* =========================
+   Storage keys
+========================= */
+const LS_KEYS = {
+  materials: "bond_app_materials_v1",
+  calibrations: "bond_app_calibrations_v1",
+  experiments: "bond_app_experiments_v1",
+  ui: "bond_app_ui_v1"
+};
+
+/* =========================
+   Defaults
+========================= */
+const DEFAULTS = {
+  materials: {
+    "COC (generic)": { Tg_C: 130.0, notes: "" },
+    "COP (generic)": { Tg_C: 140.0, notes: "" },
+    "PMMA": { Tg_C: 105.0, notes: "" },
+    "PC": { Tg_C: 147.0, notes: "" },
+    "PS": { Tg_C: 100.0, notes: "" },
+  },
+  calibrations: {
+    "Default Setup": {
+      notes: "HMS + press fixture v1",
+      bias_by_material: {
+        "COC (generic)": { deltaT_bias: 0.0, pressure_bias_MPa: 0.0, time_bias_min: 0.0 }
+      }
+    }
+  },
+  experiments: [], // global list; filtered by profile in UI
+  ui: {
+    last_profile: "Default Setup",
+    last_material: "COC (generic)",
+    use_custom_tg: false,
+    custom_tg: ""
+  }
+};
+
+/* =========================
+   Model presets
+========================= */
+const TREATMENT_PRESETS = {
+  "None":     { deltaT_base: 5.0,  pressure_base_MPa: 2.0, time_base_min: 10.0 },
+  "Plasma":   { deltaT_base: 15.0, pressure_base_MPa: 2.0, time_base_min: 10.0 },
+  "UV-Ozone": { deltaT_base: 12.0, pressure_base_MPa: 2.0, time_base_min: 10.0 },
+  "Grafting": { deltaT_base: 20.0, pressure_base_MPa: 2.5, time_base_min: 8.0 }
+};
+
+const SENSITIVITY_MULT = {
+  "Low":    { deltaT_add: -2.0, pressure_mult: 1.10, time_mult: 0.90 },
+  "Medium": { deltaT_add:  0.0, pressure_mult: 1.00, time_mult: 1.00 },
+  "High":   { deltaT_add:  5.0, pressure_mult: 0.85, time_mult: 1.20 }
+};
+
+function clamp(x, lo, hi){ return Math.max(lo, Math.min(hi, x)); }
+function area_mm2_to_m2(a){ return a * 1e-6; }
+function force_from_pressure_MPa(pressure_MPa, area_mm2){
+  return pressure_MPa * 1e6 * area_mm2_to_m2(area_mm2); // N
+}
+function n_to_tonf(n){ return n / 9806.65; }
+
+/* =========================
+   Load / Save
+========================= */
+function lsGet(key, fallback){
+  const raw = localStorage.getItem(key);
+  if(!raw) return structuredClone(fallback);
+  try { return JSON.parse(raw); }
+  catch { return structuredClone(fallback); }
+}
+function lsSet(key, obj){ localStorage.setItem(key, JSON.stringify(obj)); }
+
+let state = {
+  materials: lsGet(LS_KEYS.materials, DEFAULTS.materials),
+  calibrations: lsGet(LS_KEYS.calibrations, DEFAULTS.calibrations),
+  experiments: lsGet(LS_KEYS.experiments, DEFAULTS.experiments),
+  ui: lsGet(LS_KEYS.ui, DEFAULTS.ui)
+};
+
+function persistAll(){
+  lsSet(LS_KEYS.materials, state.materials);
+  lsSet(LS_KEYS.calibrations, state.calibrations);
+  lsSet(LS_KEYS.experiments, state.experiments);
+  lsSet(LS_KEYS.ui, state.ui);
+}
+
+/* =========================
+   Bias helpers
+========================= */
+function defaultBias(){ return { deltaT_bias: 0.0, pressure_bias_MPa: 0.0, time_bias_min: 0.0 }; }
+
+function ensureBias(profile, material){
+  if(!state.calibrations[profile]){
+    state.calibrations[profile] = { notes:"", bias_by_material: {} };
+  }
+  const bbm = state.calibrations[profile].bias_by_material ?? (state.calibrations[profile].bias_by_material = {});
+  if(!bbm[material]) bbm[material] = defaultBias();
+  return bbm[material];
+}
+
+function update_bias_from_outcome(bias, outcome){
+  let dt = Number(bias.deltaT_bias ?? 0);
+  let pb = Number(bias.pressure_bias_MPa ?? 0);
+  let tb = Number(bias.time_bias_min ?? 0);
+
+  if(outcome === "PASS (no leak, no collapse)"){
+    dt *= 0.95; pb *= 0.95; tb *= 0.95;
+  } else if(outcome === "LEAK / DELAMINATION"){
+    dt -= 1.5; pb += 0.15; tb += 1.0;
+  } else if(outcome === "CHANNEL COLLAPSE"){
+    dt += 2.0; pb -= 0.25; tb += 1.5;
+  } else if(outcome === "PARTIAL (minor leak or weak spots)"){
+    dt -= 0.8; pb += 0.10; tb += 0.8;
+  }
+
+  bias.deltaT_bias = clamp(dt, -15.0, 15.0);
+  bias.pressure_bias_MPa = clamp(pb, -1.5, 1.5);
+  bias.time_bias_min = clamp(tb, -10.0, 10.0);
+}
+
+/* =========================
+   Recommendation
+========================= */
+function compute_recommendation(Tg_C, t1_mm, t2_mm, area_mm2, treatment, sensitivity, bias){
+  const total_thickness = Math.max(0.1, t1_mm + t2_mm);
+  const thickness_factor = Math.sqrt(total_thickness / 2.0);
+
+  const tr = TREATMENT_PRESETS[treatment];
+  const se = SENSITIVITY_MULT[sensitivity];
+
+  let deltaT = tr.deltaT_base + se.deltaT_add + Number(bias.deltaT_bias ?? 0);
+  deltaT = clamp(deltaT, 2.0, 40.0);
+  const temperature = Tg_C - deltaT;
+
+  let pressure = (tr.pressure_base_MPa * se.pressure_mult) + Number(bias.pressure_bias_MPa ?? 0);
+  pressure = clamp(pressure, 0.5, 5.0);
+
+  let time_min = (tr.time_base_min * thickness_factor * se.time_mult) + Number(bias.time_bias_min ?? 0);
+  time_min = clamp(time_min, 3.0, 60.0);
+
+  const forceN = force_from_pressure_MPa(pressure, area_mm2);
+
+  return {
+    temperature_C: Math.round(temperature * 10) / 10,
+    pressure_MPa: Math.round(pressure * 100) / 100,
+    time_min: Math.round(time_min * 10) / 10,
+    force_kN: Math.round((forceN/1000) * 100) / 100,
+    force_tonf: Math.round(n_to_tonf(forceN) * 100) / 100
+  };
+}
+
+/* =========================
+   UI wiring
+========================= */
+const el = (id)=>document.getElementById(id);
+
+const profileSelect = el("profileSelect");
+const materialSelect = el("materialSelect");
+const tgDisplay = el("tgDisplay");
+const overrideTg = el("overrideTg");
+const customTg = el("customTg");
+
+const t1 = el("t1");
+const t2 = el("t2");
+const area = el("area");
+const treatment = el("treatment");
+const sensitivity = el("sensitivity");
+
+const calcBtn = el("calcBtn");
+const recommendationOut = el("recommendationOut");
+const biasLine = el("biasLine");
+
+const tempUsed = el("tempUsed");
+const pressUsed = el("pressUsed");
+const timeUsed = el("timeUsed");
+const outcome = el("outcome");
+const notes = el("notes");
+const logBtn = el("logBtn");
+
+const manageMaterialsBtn = el("manageMaterialsBtn");
+const manageProfilesBtn = el("manageProfilesBtn");
+const resetBiasBtn = el("resetBiasBtn");
+
+const exportJsonBtn = el("exportJsonBtn");
+const importJsonBtn = el("importJsonBtn");
+const importFile = el("importFile");
+const exportCsvBtn = el("exportCsvBtn");
+const factoryResetBtn = el("factoryResetBtn");
+
+const manualBtn = el("manualBtn");
+const manualDialog = el("manualDialog");
+const manualText = el("manualText");
+
+const materialsDialog = el("materialsDialog");
+const profilesDialog = el("profilesDialog");
+const logsDialog = el("logsDialog");
+const viewLogsBtn = el("viewLogsBtn");
+const logsTable = el("logsTable");
+const logsMeta = el("logsMeta");
+
+function sortKeys(obj){ return Object.keys(obj).sort((a,b)=>a.localeCompare(b)); }
+
+function refreshDropdowns(){
+  const profiles = sortKeys(state.calibrations);
+  profileSelect.innerHTML = profiles.map(p=>`<option>${escapeHtml(p)}</option>`).join("");
+  const mats = sortKeys(state.materials);
+  materialSelect.innerHTML = mats.map(m=>`<option>${escapeHtml(m)}</option>`).join("");
+
+  // restore last selections if exist
+  if(state.ui.last_profile && profiles.includes(state.ui.last_profile)) profileSelect.value = state.ui.last_profile;
+  if(state.ui.last_material && mats.includes(state.ui.last_material)) materialSelect.value = state.ui.last_material;
+
+  // Ensure bias entry exists
+  ensureBias(profileSelect.value, materialSelect.value);
+
+  refreshTgDisplay();
+  refreshBiasLine();
+}
+
+function refreshTgDisplay(){
+  const mat = materialSelect.value;
+  const tg = state.materials[mat]?.Tg_C ?? "";
+  tgDisplay.value = tg;
+
+  customTg.disabled = !overrideTg.checked;
+  customTg.value = state.ui.custom_tg ?? "";
+}
+
+function refreshBiasLine(){
+  const prof = profileSelect.value;
+  const mat = materialSelect.value;
+  const b = ensureBias(prof, mat);
+  biasLine.textContent =
+    `Learned bias (profile+material): deltaT ${formatSigned(b.deltaT_bias,1)}°C | ` +
+    `pressure ${formatSigned(b.pressure_bias_MPa,2)} MPa | time ${formatSigned(b.time_bias_min,1)} min`;
+}
+
+function getTg(){
+  const mat = materialSelect.value;
+  const baseTg = Number(state.materials[mat]?.Tg_C);
+  if(!overrideTg.checked) return baseTg;
+  const ctg = Number(customTg.value);
+  if(!isFinite(ctg)) throw new Error("Custom Tg must be a number.");
+  return ctg;
+}
+
+function calculate(){
+  const Tg = getTg();
+  const t1v = Number(t1.value);
+  const t2v = Number(t2.value);
+  const areav = Number(area.value);
+
+  if(!(Tg>0)) throw new Error("Tg must be > 0.");
+  if(!(t1v>0) || !(t2v>0)) throw new Error("Thicknesses must be > 0.");
+  if(!(areav>0)) throw new Error("Bond area must be > 0.");
+
+  const prof = profileSelect.value;
+  const mat = materialSelect.value;
+  const b = ensureBias(prof, mat);
+
+  const rec = compute_recommendation(
+    Tg, t1v, t2v, areav, treatment.value, sensitivity.value, b
+  );
+
+  const text =
+`Temperature: ${rec.temperature_C} °C
+Pressure:    ${rec.pressure_MPa} MPa
+Time:        ${rec.time_min} min
+
+Equivalent force for your bond area:
+  ${rec.force_kN} kN  (~${rec.force_tonf} tonf)
+
+Notes:
+- Use rigid flat plates + release film to distribute load.
+- Apply pressure after reaching temperature.
+- Cooling under pressure often helps reduce warpage.
+`;
+
+  recommendationOut.textContent = text;
+
+  // prefill log fields if empty
+  if(tempUsed.value === "") tempUsed.value = rec.temperature_C;
+  if(pressUsed.value === "") pressUsed.value = rec.pressure_MPa;
+  if(timeUsed.value === "") timeUsed.value = rec.time_min;
+
+  refreshBiasLine();
+
+  // persist UI
+  state.ui.last_profile = prof;
+  state.ui.last_material = mat;
+  state.ui.use_custom_tg = overrideTg.checked;
+  state.ui.custom_tg = customTg.value;
+  persistAll();
+}
+
+function logAndLearn(){
+  // Validate inputs
+  const prof = profileSelect.value;
+  const mat = materialSelect.value;
+
+  const Tg = getTg();
+  const t1v = Number(t1.value);
+  const t2v = Number(t2.value);
+  const areav = Number(area.value);
+
+  const temp = Number(tempUsed.value);
+  const press = Number(pressUsed.value);
+  const time = Number(timeUsed.value);
+
+  if(!isFinite(temp) || !isFinite(press) || !isFinite(time)){
+    throw new Error("Temp/Pressure/Time used must be numeric.");
+  }
+
+  const entry = {
+    timestamp: new Date().toISOString(),
+    profile: prof,
+    material: mat,
+    Tg_C: Tg,
+    t1_mm: t1v,
+    t2_mm: t2v,
+    area_mm2: areav,
+    treatment: treatment.value,
+    sensitivity: sensitivity.value,
+    temp_C_used: temp,
+    pressure_MPa_used: press,
+    time_min_used: time,
+    outcome: outcome.value,
+    notes: notes.value || ""
+  };
+
+  state.experiments.push(entry);
+
+  // update bias for this profile+material
+  const b = ensureBias(prof, mat);
+  update_bias_from_outcome(b, outcome.value);
+
+  persistAll();
+  refreshBiasLine();
+  calculate(); // recalc with new biases
+
+  alert(`Logged. Learning updated for:\n${prof} + ${mat}`);
+}
+
+/* =========================
+   Manual
+========================= */
+manualText.textContent = `Thermoplastic Bonding Helper (Microfluidics) — User Manual
+
+1) What this app is for
+This app helps you choose starting parameters for thermal bonding of thermoplastics used in microfluidics (e.g., COC/COP/PMMA), and then improves recommendations as you log experiments.
+
+It outputs:
+- Temperature (°C)
+- Pressure (MPa)
+- Time (min)
+- Plus the required force/tonnage for your bond area.
+
+It learns per:
+- Calibration profile
+- Material
+
+2) Data storage
+Saved in your browser localStorage.
+Use “Export all data (JSON)” to back up or move to another PC.
+
+3) Workflow
+- Select profile + material
+- Enter geometry + treatment + sensitivity
+- Calculate recommendation
+- Run press trial
+- Log experiment outcome so it learns
+
+4) Outcomes effect
+- LEAK/DELAMINATION -> stronger
+- CHANNEL COLLAPSE -> gentler
+- PASS -> stabilizes
+`;
+
+/* =========================
+   Manage Materials
+========================= */
+const materialsTable = el("materialsTable");
+const matName = el("matName");
+const matTg = el("matTg");
+const matNotes = el("matNotes");
+const matAddBtn = el("matAddBtn");
+const matRenameBtn = el("matRenameBtn");
+const matDeleteBtn = el("matDeleteBtn");
+let selectedMaterial = null;
+
+function renderMaterialsTable(){
+  const rows = sortKeys(state.materials).map(name=>{
+    const m = state.materials[name];
+    return `<tr data-name="${escapeHtmlAttr(name)}">
+      <td><b>${escapeHtml(name)}</b><div class="muted">${escapeHtml(m.notes||"")}</div></td>
+      <td class="right">${escapeHtml(String(m.Tg_C))}</td>
+    </tr>`;
+  }).join("");
+
+  materialsTable.innerHTML =
+    `<thead><tr><th>Material</th><th class="right">Tg (°C)</th></tr></thead>
+     <tbody>${rows || ""}</tbody>`;
+
+  materialsTable.querySelectorAll("tr[data-name]").forEach(tr=>{
+    tr.addEventListener("click", ()=>{
+      selectedMaterial = tr.getAttribute("data-name");
+      const m = state.materials[selectedMaterial];
+      matName.value = selectedMaterial;
+      matTg.value = m.Tg_C;
+      matNotes.value = m.notes || "";
+    });
+  });
+}
+
+matAddBtn.addEventListener("click", ()=>{
+  const name = matName.value.trim();
+  const tg = Number(matTg.value);
+  if(!name) return alert("Material name required.");
+  if(!isFinite(tg) || tg<=0) return alert("Valid Tg required.");
+  state.materials[name] = { Tg_C: tg, notes: matNotes.value || "" };
+  persistAll();
+  selectedMaterial = name;
+  refreshDropdowns();
+  renderMaterialsTable();
+});
+
+matRenameBtn.addEventListener("click", ()=>{
+  if(!selectedMaterial) return alert("Select a material row first.");
+  const newName = matName.value.trim();
+  if(!newName) return alert("New name required.");
+
+  if(newName !== selectedMaterial && state.materials[newName]){
+    return alert("That material name already exists.");
+  }
+
+  // move
+  const m = state.materials[selectedMaterial];
+  delete state.materials[selectedMaterial];
+  state.materials[newName] = m;
+
+  // update calibrations bias references
+  for(const prof of Object.keys(state.calibrations)){
+    const bbm = state.calibrations[prof].bias_by_material || {};
+    if(bbm[selectedMaterial]){
+      bbm[newName] = bbm[selectedMaterial];
+      delete bbm[selectedMaterial];
+    }
+  }
+
+  // update experiments
+  state.experiments.forEach(e=>{
+    if(e.material === selectedMaterial) e.material = newName;
+  });
+
+  selectedMaterial = newName;
+  persistAll();
+  refreshDropdowns();
+  renderMaterialsTable();
+});
+
+matDeleteBtn.addEventListener("click", ()=>{
+  if(!selectedMaterial) return alert("Select a material row first.");
+  if(Object.keys(state.materials).length <= 1) return alert("Keep at least one material.");
+
+  if(!confirm(`Delete material "${selectedMaterial}"?`)) return;
+
+  delete state.materials[selectedMaterial];
+
+  // remove biases
+  for(const prof of Object.keys(state.calibrations)){
+    const bbm = state.calibrations[prof].bias_by_material || {};
+    delete bbm[selectedMaterial];
+  }
+
+  // keep experiments but they will reference missing material (optional). We'll also prune:
+  state.experiments = state.experiments.filter(e=>e.material !== selectedMaterial);
+
+  selectedMaterial = null;
+  matName.value = "";
+  matTg.value = "";
+  matNotes.value = "";
+
+  persistAll();
+  refreshDropdowns();
+  renderMaterialsTable();
+});
+
+/* =========================
+   Manage Profiles
+========================= */
+const profilesTable = el("profilesTable");
+const profName = el("profName");
+const profNotes = el("profNotes");
+const profAddBtn = el("profAddBtn");
+const profRenameBtn = el("profRenameBtn");
+const profDeleteBtn = el("profDeleteBtn");
+let selectedProfile = null;
+
+function renderProfilesTable(){
+  const rows = sortKeys(state.calibrations).map(name=>{
+    const p = state.calibrations[name];
+    return `<tr data-name="${escapeHtmlAttr(name)}">
+      <td><b>${escapeHtml(name)}</b><div class="muted">${escapeHtml(p.notes||"")}</div></td>
+      <td class="right">${escapeHtml(String(Object.keys(p.bias_by_material||{}).length))}</td>
+    </tr>`;
+  }).join("");
+
+  profilesTable.innerHTML =
+    `<thead><tr><th>Profile</th><th class="right">Materials tuned</th></tr></thead>
+     <tbody>${rows || ""}</tbody>`;
+
+  profilesTable.querySelectorAll("tr[data-name]").forEach(tr=>{
+    tr.addEventListener("click", ()=>{
+      selectedProfile = tr.getAttribute("data-name");
+      const p = state.calibrations[selectedProfile];
+      profName.value = selectedProfile;
+      profNotes.value = p.notes || "";
+    });
+  });
+}
+
+profAddBtn.addEventListener("click", ()=>{
+  const name = profName.value.trim();
+  if(!name) return alert("Profile name required.");
+  if(!state.calibrations[name]){
+    state.calibrations[name] = { notes: profNotes.value || "", bias_by_material: {} };
+  } else {
+    state.calibrations[name].notes = profNotes.value || "";
+  }
+  selectedProfile = name;
+  persistAll();
+  refreshDropdowns();
+  renderProfilesTable();
+});
+
+profRenameBtn.addEventListener("click", ()=>{
+  if(!selectedProfile) return alert("Select a profile row first.");
+  const newName = profName.value.trim();
+  if(!newName) return alert("New name required.");
+  if(newName !== selectedProfile && state.calibrations[newName]){
+    return alert("That profile name already exists.");
+  }
+
+  const p = state.calibrations[selectedProfile];
+  delete state.calibrations[selectedProfile];
+  state.calibrations[newName] = p;
+
+  // update experiments
+  state.experiments.forEach(e=>{
+    if(e.profile === selectedProfile) e.profile = newName;
+  });
+
+  if(state.ui.last_profile === selectedProfile) state.ui.last_profile = newName;
+
+  selectedProfile = newName;
+  persistAll();
+  refreshDropdowns();
+  renderProfilesTable();
+});
+
+profDeleteBtn.addEventListener("click", ()=>{
+  if(!selectedProfile) return alert("Select a profile row first.");
+  if(Object.keys(state.calibrations).length <= 1) return alert("Keep at least one profile.");
+
+  if(!confirm(`Delete profile "${selectedProfile}"?\n(Experiments under this profile will also be removed.)`)) return;
+
+  delete state.calibrations[selectedProfile];
+  state.experiments = state.experiments.filter(e=>e.profile !== selectedProfile);
+
+  if(state.ui.last_profile === selectedProfile){
+    state.ui.last_profile = sortKeys(state.calibrations)[0];
+  }
+
+  selectedProfile = null;
+  profName.value = "";
+  profNotes.value = "";
+
+  persistAll();
+  refreshDropdowns();
+  renderProfilesTable();
+});
+
+/* =========================
+   Logs viewer
+========================= */
+function renderLogs(){
+  const prof = profileSelect.value;
+  const logs = state.experiments.filter(e=>e.profile === prof);
+  logsMeta.textContent = `Profile: ${prof} | Entries: ${logs.length}`;
+
+  const head = `<thead><tr>
+    <th>Time</th><th>Material</th><th class="right">Temp</th><th class="right">Press</th><th class="right">Time</th>
+    <th>Outcome</th><th>Notes</th>
+  </tr></thead>`;
+
+  const body = logs.slice().reverse().map(e=>`<tr>
+    <td class="mono">${escapeHtml(e.timestamp)}</td>
+    <td>${escapeHtml(e.material)}</td>
+    <td class="right">${escapeHtml(String(e.temp_C_used))}</td>
+    <td class="right">${escapeHtml(String(e.pressure_MPa_used))}</td>
+    <td class="right">${escapeHtml(String(e.time_min_used))}</td>
+    <td>${escapeHtml(e.outcome)}</td>
+    <td>${escapeHtml(e.notes || "")}</td>
+  </tr>`).join("");
+
+  logsTable.innerHTML = head + `<tbody>${body}</tbody>`;
+}
+
+/* =========================
+   Export / Import
+========================= */
+function downloadText(filename, text, mime="text/plain"){
+  const blob = new Blob([text], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+exportJsonBtn.addEventListener("click", ()=>{
+  const payload = {
+    version: 1,
+    exported_at: new Date().toISOString(),
+    materials: state.materials,
+    calibrations: state.calibrations,
+    experiments: state.experiments,
+    ui: state.ui
+  };
+  downloadText(`bonding_helper_backup_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), "application/json");
+});
+
+importJsonBtn.addEventListener("click", ()=> importFile.click());
+
+importFile.addEventListener("change", async ()=>{
+  const file = importFile.files?.[0];
+  if(!file) return;
+  const text = await file.text();
+  try{
+    const payload = JSON.parse(text);
+    if(!payload.materials || !payload.calibrations) throw new Error("Invalid file format.");
+
+    state.materials = payload.materials;
+    state.calibrations = payload.calibrations;
+    state.experiments = payload.experiments || [];
+    state.ui = payload.ui || structuredClone(DEFAULTS.ui);
+
+    persistAll();
+    refreshDropdowns();
+    alert("Import complete.");
+  }catch(e){
+    alert("Import failed: " + e.message);
+  }finally{
+    importFile.value = "";
+  }
+});
+
+exportCsvBtn.addEventListener("click", ()=>{
+  const prof = profileSelect.value;
+  const logs = state.experiments.filter(e=>e.profile === prof);
+  const cols = [
+    "timestamp","profile","material","Tg_C","t1_mm","t2_mm","area_mm2",
+    "treatment","sensitivity","temp_C_used","pressure_MPa_used","time_min_used","outcome","notes"
+  ];
+  const lines = [cols.join(",")].concat(
+    logs.map(e=>cols.map(c=>csvCell(e[c])).join(","))
+  );
+  downloadText(`${sanitizeFilename(prof)}_experiments.csv`, lines.join("\n"), "text/csv");
+});
+
+factoryResetBtn.addEventListener("click", ()=>{
+  if(!confirm("Factory reset will wipe ALL saved browser data for this app.\nContinue?")) return;
+  localStorage.removeItem(LS_KEYS.materials);
+  localStorage.removeItem(LS_KEYS.calibrations);
+  localStorage.removeItem(LS_KEYS.experiments);
+  localStorage.removeItem(LS_KEYS.ui);
+  state = {
+    materials: structuredClone(DEFAULTS.materials),
+    calibrations: structuredClone(DEFAULTS.calibrations),
+    experiments: structuredClone(DEFAULTS.experiments),
+    ui: structuredClone(DEFAULTS.ui)
+  };
+  persistAll();
+  refreshDropdowns();
+  recommendationOut.textContent = "Reset complete. Press “Calculate recommendation”.";
+});
+
+/* =========================
+   Buttons / Events
+========================= */
+calcBtn.addEventListener("click", ()=>{
+  try { calculate(); }
+  catch(e){ alert(e.message); }
+});
+
+logBtn.addEventListener("click", ()=>{
+  try { logAndLearn(); }
+  catch(e){ alert(e.message); }
+});
+
+overrideTg.addEventListener("change", ()=>{
+  customTg.disabled = !overrideTg.checked;
+  state.ui.use_custom_tg = overrideTg.checked;
+  persistAll();
+});
+
+customTg.addEventListener("input", ()=>{
+  state.ui.custom_tg = customTg.value;
+  persistAll();
+});
+
+profileSelect.addEventListener("change", ()=>{
+  state.ui.last_profile = profileSelect.value;
+  ensureBias(profileSelect.value, materialSelect.value);
+  persistAll();
+  refreshBiasLine();
+});
+
+materialSelect.addEventListener("change", ()=>{
+  state.ui.last_material = materialSelect.value;
+  ensureBias(profileSelect.value, materialSelect.value);
+  persistAll();
+  refreshTgDisplay();
+  refreshBiasLine();
+});
+
+resetBiasBtn.addEventListener("click", ()=>{
+  const prof = profileSelect.value;
+  const mat = materialSelect.value;
+  if(!confirm(`Reset learning for:\n${prof} + ${mat}?`)) return;
+  ensureBias(prof, mat);
+  state.calibrations[prof].bias_by_material[mat] = defaultBias();
+  persistAll();
+  refreshBiasLine();
+  calculate();
+});
+
+manageMaterialsBtn.addEventListener("click", ()=>{
+  selectedMaterial = null;
+  matName.value=""; matTg.value=""; matNotes.value="";
+  renderMaterialsTable();
+  materialsDialog.showModal();
+});
+
+manageProfilesBtn.addEventListener("click", ()=>{
+  selectedProfile = null;
+  profName.value=""; profNotes.value="";
+  renderProfilesTable();
+  profilesDialog.showModal();
+});
+
+manualBtn.addEventListener("click", ()=> manualDialog.showModal());
+
+viewLogsBtn.addEventListener("click", ()=>{
+  renderLogs();
+  logsDialog.showModal();
+});
+
+/* =========================
+   Utilities
+========================= */
+function sanitizeFilename(name){
+  return name.trim().replace(/[^\w\- ]+/g,"").replace(/\s+/g,"_").slice(0,80) || "profile";
+}
+function csvCell(v){
+  const s = String(v ?? "");
+  if(/[",\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`;
+  return s;
+}
+function formatSigned(x, digits){
+  const n = Number(x ?? 0);
+  const sign = n >= 0 ? "+" : "";
+  return sign + n.toFixed(digits);
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+}
+function escapeHtmlAttr(s){ return escapeHtml(s).replace(/"/g,"&quot;"); }
+
+/* =========================
+   Init
+========================= */
+(function init(){
+  // Ensure last selections exist
+  if(!state.calibrations[state.ui.last_profile]){
+    state.ui.last_profile = Object.keys(state.calibrations)[0] || "Default Setup";
+  }
+  if(!state.materials[state.ui.last_material]){
+    state.ui.last_material = Object.keys(state.materials)[0] || "COC (generic)";
+  }
+  overrideTg.checked = !!state.ui.use_custom_tg;
+  customTg.value = state.ui.custom_tg || "";
+  customTg.disabled = !overrideTg.checked;
+
+  refreshDropdowns();
+  persistAll();
+
+  // initial compute
+  try{ calculate(); } catch {}
+})();
+</script>
+
+</body>
+</html>
